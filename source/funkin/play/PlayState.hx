@@ -1061,7 +1061,9 @@ class PlayState extends MusicBeatSubState
     if (params.targetInstrumental != null) currentInstrumental = params.targetInstrumental;
     isPracticeMode = params.practiceMode ?? false;
     // The chart editor playtest has its own Botplay checkbox, so the preference doesn't override it.
-    isBotPlayMode = (params.botPlayMode ?? false) || (!isChartingMode && Preferences.botplay);
+    // isChartingMode can't be used here: null safety forbids it, and _parentState isn't set yet.
+    var openedFromChartEditor:Bool = #if FEATURE_CHART_EDITOR Std.isOfType(FlxG.state, ChartEditorState) #else false #end;
+    isBotPlayMode = (params.botPlayMode ?? false) || (!openedFromChartEditor && Preferences.botplay);
     isPlaytestResults = params.playtestResults ?? false;
     isMinimalMode = params.minimalMode ?? false;
     startTimestamp = params.startTimestamp ?? 0.0;
