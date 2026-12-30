@@ -58,6 +58,20 @@ jobs:
           cd .haxelib/hxcpp/git/tools/hxcpp
           haxe compile.hxml
 
+      - name: Pasang dependency Linux untuk Lime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-multilib gcc-multilib libffi-dev libdbus-1-dev libudev-dev libgbm-dev \
+            libx11-dev libxi-dev libxext-dev libxinerama-dev libxrandr-dev libxcursor-dev libxss-dev \
+            libgl-dev libgl1-mesa-dev libglu1-mesa-dev libdrm-dev libasound2-dev libpulse-dev \
+            libvlc-dev libvlccore-dev
+
+      - name: Build Lime untuk Linux
+        working-directory: src
+        run: |
+          git -C .haxelib/lime/git submodule update --init --recursive
+          haxelib run lime rebuild cpp -64
+
       - name: Setup Lime
         working-directory: src
         run: |
