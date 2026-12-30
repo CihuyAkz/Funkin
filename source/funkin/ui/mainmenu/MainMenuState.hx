@@ -355,7 +355,7 @@ class MainMenuState extends MusicBeatState
     super.create();
 
     #if FEATURE_DEBUG_MENU
-    funkin.util.plugins.SidePanelPlugin.requestPanel('mainmenu', false);
+    funkin.util.plugins.SidePanelPlugin.requestPanel('mainmenu', #if mobile true #else false #end);
     #end
 
     FlxG.signals.postUpdate.add(samplePanelOpen);
