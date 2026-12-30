@@ -1060,7 +1060,8 @@ class PlayState extends MusicBeatSubState
     if (params.targetVariation != null) currentVariation = params.targetVariation;
     if (params.targetInstrumental != null) currentInstrumental = params.targetInstrumental;
     isPracticeMode = params.practiceMode ?? false;
-    isBotPlayMode = params.botPlayMode ?? false;
+    // The chart editor playtest has its own Botplay checkbox, so the preference doesn't override it.
+    isBotPlayMode = (params.botPlayMode ?? false) || (!isChartingMode && Preferences.botplay);
     isPlaytestResults = params.playtestResults ?? false;
     isMinimalMode = params.minimalMode ?? false;
     startTimestamp = params.startTimestamp ?? 0.0;
@@ -3921,7 +3922,7 @@ class PlayState extends MusicBeatSubState
       Highscore.talliesLevel = Highscore.combineTallies(Highscore.tallies, Highscore.talliesLevel);
 
       #if FEATURE_NEWGROUNDS
-      Leaderboards.submitSongScore(currentSong.id, suffixedDifficulty, Std.int(songScore));
+      if (!isBotPlayMode) Leaderboards.submitSongScore(currentSong.id, suffixedDifficulty, Std.int(songScore));
       #end
 
       if (!isPracticeMode && !isBotPlayMode)
@@ -3995,7 +3996,7 @@ class PlayState extends MusicBeatSubState
 
       if (targetSongId == null)
       {
-        if (currentSong.validScore)
+        if (currentSong.validScore && !isBotPlayMode)
         {
           var data = {
             score: PlayStatePlaylist.campaignScore,

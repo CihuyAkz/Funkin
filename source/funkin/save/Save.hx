@@ -146,6 +146,7 @@ class Save implements ConsoleClass implements ISerializable
         downscroll: false,
         flashingLights: true,
         zoomCamera: true,
+        botplay: false,
         debugDisplay: 'Off',
         debugDisplayBGOpacity: 50,
         subtitles: true,
@@ -391,6 +392,8 @@ class Save implements ConsoleClass implements ISerializable
   public var chartEditorOpponentVoiceVolume:SaveProperty<Float>;
   @:saveProperty(data.optionsChartEditor.themeMusic, true)
   public var chartEditorThemeMusic:SaveProperty<Bool>;
+  @:saveProperty(data.optionsChartEditor.classicStyle, false)
+  public var chartEditorClassicStyle:SaveProperty<Bool>;
   @:saveProperty(data.optionsChartEditor.playbackSpeed, 0.5)
   public var chartEditorPlaybackSpeed:SaveProperty<Float>;
   @:saveProperty(data.optionsChartEditor.hiddenPlaybarItems, ['playbarStepNum', 'playbarSelectedNotes', 'playbarSpeed'])
@@ -1433,6 +1436,12 @@ typedef SaveDataOptions =
   var flashingLights:Bool;
 
   /**
+   * If enabled, the game hits the player's notes automatically.
+   * @default `false`
+   */
+  var botplay:Bool;
+
+  /**
    * If disabled, the camera bump synchronized to the beat.
    * @default `false`
    */
@@ -1907,6 +1916,12 @@ typedef SaveDataChartEditorOptions =
    * @default `true`
    */
   var ?themeMusic:Bool;
+
+  /**
+   * Whether the Chart Editor uses the 0.7.5 look.
+   * @default `false`
+   */
+  var ?classicStyle:Bool;
 
   /**
    * Instrumental volume in the Chart Editor.

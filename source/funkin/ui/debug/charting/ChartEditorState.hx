@@ -1149,6 +1149,33 @@ class ChartEditorState extends UIState // UIState derives from MusicBeatState
   }
 
   /**
+   * Whether to use the 0.7.5 colors, grid and event icons. Works with both Light and Dark.
+   */
+  var classicStyle(default, set):Bool = false;
+
+  function set_classicStyle(value:Bool):Bool
+  {
+    if (value == classicStyle) return value;
+
+    classicStyle = value;
+    funkin.save.Save.instance.chartEditorClassicStyle.value = value;
+
+    ChartEditorEventSprite.buildFrames(true);
+    if (renderedEvents != null)
+    {
+      for (sprite in renderedEvents.members)
+        sprite?.reloadFrames();
+    }
+    gridGhostEvent?.reloadFrames();
+
+    this.updateTheme();
+    waveformsDirty = true;
+    gridLinesDirty = true;
+    commentDisplayDirty = true;
+    return value;
+  }
+
+  /**
    * The character sprite in the Player Preview window.
    * `null` until accessed.
    */

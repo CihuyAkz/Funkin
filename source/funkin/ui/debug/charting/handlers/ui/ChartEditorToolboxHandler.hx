@@ -406,6 +406,17 @@ class ChartEditorToolboxHandler
     if (theme == null) throw 'ChartEditorToolboxHandler.buildToolboxPreferencesLayout() - Could not find preferencesTheme component.';
     theme.onChange = _ -> if (state.preferencesListening) state.currentTheme = (theme.selectedIndex == 1) ? ChartEditorTheme.Dark : ChartEditorTheme.Light;
 
+    // Added from code so the assets submodule doesn't need changes.
+    var classic:CheckBox = new CheckBox();
+    classic.id = 'preferencesClassicStyle';
+    classic.text = '0.7.5 style';
+    classic.tooltip = 'Use the chart editor colors, grid and event icons from 0.7.5.';
+    classic.selected = state.classicStyle;
+    classic.onChange = _ -> if (state.preferencesListening) state.classicStyle = classic.selected;
+    var themeRow = theme.parentComponent;
+    var themeList = themeRow.parentComponent;
+    themeList.addComponentAt(classic, themeList.getComponentIndex(themeRow) + 1);
+
     var noteKinds:Null<CheckBox> = toolbox.findComponent('preferencesNoteKindIndicators', CheckBox);
     if (noteKinds == null) throw 'ChartEditorToolboxHandler.buildToolboxPreferencesLayout() - Could not find preferencesNoteKindIndicators component.';
     noteKinds.onChange = _ -> if (state.preferencesListening) state.showNoteKindIndicators = noteKinds.selected;
@@ -627,6 +638,9 @@ class ChartEditorToolboxHandler
   {
     var theme:Null<DropDown> = toolbox.findComponent('preferencesTheme', DropDown);
     if (theme != null) theme.selectedIndex = (state.currentTheme == ChartEditorTheme.Dark) ? 1 : 0;
+
+    var classic:Null<CheckBox> = toolbox.findComponent('preferencesClassicStyle', CheckBox);
+    if (classic != null) classic.selected = state.classicStyle;
 
     var noteKinds:Null<CheckBox> = toolbox.findComponent('preferencesNoteKindIndicators', CheckBox);
     if (noteKinds != null) noteKinds.selected = state.showNoteKindIndicators;

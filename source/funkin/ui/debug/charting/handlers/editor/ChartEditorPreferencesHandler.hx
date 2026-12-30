@@ -60,6 +60,7 @@ class ChartEditorPreferencesHandler
     state.playtestSongScripts = save.chartEditorPlaytestSongScripts.value;
     ChartEditorState.stackedNoteThreshold = save.chartEditorStackedNoteThreshold.value;
     state.currentTheme = save.chartEditorTheme.value;
+    state.classicStyle = save.chartEditorClassicStyle.value;
     state.metronomeVolume = save.chartEditorMetronomeVolume.value;
     state.hitsoundVolumePlayer = save.chartEditorHitsoundVolumePlayer.value;
     state.hitsoundVolumeOpponent = save.chartEditorHitsoundVolumeOpponent.value;

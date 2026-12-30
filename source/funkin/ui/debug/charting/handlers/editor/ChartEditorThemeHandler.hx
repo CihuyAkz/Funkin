@@ -79,6 +79,27 @@ class ChartEditorThemeHandler
   static final GRID_BACKING_COLOR_DARK:FlxColor = 0xFF060608;
   public static final GRID_BACKING_ALPHA:Float = 0.92;
 
+  // 0.7.5 colors. Grid colors 1 and 2 are the same as the ones above.
+  static final BACKGROUND_COLOR_CLASSIC_LIGHT:FlxColor = 0xFF673AB7;
+  static final BACKGROUND_COLOR_CLASSIC_DARK:FlxColor = 0xFF361E60;
+  static final BEAT_COLOR_CLASSIC_LIGHT:FlxColor = 0xFFC1C1C1;
+  static final BEAT_COLOR_CLASSIC_DARK:FlxColor = 0xFF848484;
+
+  public static function getBeatLineColorClassic(theme:ChartEditorTheme):FlxColor
+  {
+    return (theme == Dark) ? BEAT_COLOR_CLASSIC_DARK : BEAT_COLOR_CLASSIC_LIGHT;
+  }
+
+  public static function getMeasureLineColorClassic(theme:ChartEditorTheme):FlxColor
+  {
+    return (theme == Dark) ? GRID_MEASURE_DIVIDER_COLOR_DARK : GRID_MEASURE_DIVIDER_COLOR_LIGHT;
+  }
+
+  public static function getStepColorClassic(theme:ChartEditorTheme):FlxColor
+  {
+    return (theme == Dark) ? GRID_COLOR_3_DARK : GRID_COLOR_3_LIGHT;
+  }
+
   public static function getGridBackingColor(theme:ChartEditorTheme):FlxColor
   {
     return (theme == Dark) ? GRID_BACKING_COLOR_DARK : GRID_BACKING_COLOR_LIGHT;
@@ -199,6 +220,11 @@ class ChartEditorThemeHandler
   static function updateBackground(state:ChartEditorState):Void
   {
     if (state.menuBG == null) return;
+    if (state.classicStyle)
+    {
+      state.menuBG.color = (state.currentTheme == Dark) ? BACKGROUND_COLOR_CLASSIC_DARK : BACKGROUND_COLOR_CLASSIC_LIGHT;
+      return;
+    }
     state.menuBG.color = switch (state.currentTheme)
     {
       case ChartEditorTheme.Light:
@@ -223,6 +249,8 @@ class ChartEditorThemeHandler
       default:
         GRID_BACKING_COLOR_LIGHT;
     };
+
+    if (state.classicStyle) backingColor = (state.currentTheme == Dark) ? GRID_COLOR_2_DARK : GRID_COLOR_2_LIGHT;
 
     // A thin strip, stretched over the visible part of the grid.
     var gridWidth:Int = ChartEditorState.GRID_SIZE * TOTAL_COLUMN_COUNT;

@@ -126,6 +126,18 @@ class ChartEditorGridLines
     if (bitmap != null) backing.loadGraphic(bitmap);
 
     lineColor = ChartEditorThemeHandler.getGridLineColor(chartEditorState.currentTheme);
+    var classic:Bool = chartEditorState.classicStyle;
+    if (classic) lineColor = ChartEditorThemeHandler.getStepColorClassic(chartEditorState.currentTheme);
+
+    // Bands hold either solid shading or a checker stripe, so remake them.
+    while (bands.members.length > 0)
+    {
+      var band = bands.members[0];
+      bands.remove(band, true);
+      band?.destroy();
+    }
+    usedBands = 0;
+
     lines.forEach(line -> line.color = lineColor);
     var bandAlpha:Float = ChartEditorThemeHandler.getBeatShadingAlpha(chartEditorState.currentTheme);
     bands.forEach(function(band)
@@ -135,6 +147,7 @@ class ChartEditorGridLines
     });
 
     var dividerColor:FlxColor = ChartEditorThemeHandler.getSideDividerColor(chartEditorState.currentTheme);
+    if (classic) dividerColor = ChartEditorThemeHandler.getMeasureLineColorClassic(chartEditorState.currentTheme);
     dividers.forEach(divider -> divider.color = dividerColor);
   }
 
@@ -419,7 +432,8 @@ class ChartEditorGridLines
     {
       if (stride == 1 || ((measure % stride) + stride) % stride == 0)
       {
-        addLine(measureStep, ChartEditorThemeHandler.GRID_MEASURE_LINE_WIDTH, ChartEditorThemeHandler.GRID_MEASURE_LINE_ALPHA);
+        addLine(measureStep, ChartEditorThemeHandler.GRID_MEASURE_LINE_WIDTH, ChartEditorThemeHandler.GRID_MEASURE_LINE_ALPHA,
+          chartEditorState.classicStyle ? ChartEditorThemeHandler.getMeasureLineColorClassic(chartEditorState.currentTheme) : null);
       }
       measure++;
       measureStep = start + (measure - measureStart) * measureSteps;
@@ -428,7 +442,11 @@ class ChartEditorGridLines
     var beatsFit:Bool =
       ChartEditorTimeScale.stepToPixels(from + beatSteps)
       - ChartEditorTimeScale.stepToPixels(from) >= ChartEditorThemeHandler.GRID_MIN_BEAT_PIXELS;
-    if (chartEditorState.showBeatShading && beatsFit) buildBeatShading(from, to);
+    if (chartEditorState.classicStyle)
+    {
+      if (beatsFit) buildCheckerboard(from, to);
+    }
+    else if (chartEditorState.showBeatShading && beatsFit) buildBeatShading(from, to);
 
     var showBeats:Bool = chartEditorState.showBeatLines && beatsFit;
 
@@ -442,7 +460,8 @@ class ChartEditorGridLines
         var measurePosition:Float = measureStart + (beatStep - start) / measureSteps;
         if (Math.abs(measurePosition - Math.round(measurePosition)) >= EPSILON)
         {
-          addLine(beatStep, ChartEditorThemeHandler.GRID_BEAT_LINE_WIDTH, ChartEditorThemeHandler.getBeatLineAlpha(chartEditorState.currentTheme));
+          addLine(beatStep, ChartEditorThemeHandler.GRID_BEAT_LINE_WIDTH, ChartEditorThemeHandler.getBeatLineAlpha(chartEditorState.currentTheme),
+            chartEditorState.classicStyle ? ChartEditorThemeHandler.getBeatLineColorClassic(chartEditorState.currentTheme) : null);
         }
         beat++;
       }
@@ -465,7 +484,40 @@ class ChartEditorGridLines
     }
   }
 
-  function addBand(fromStep:Float, toStep:Float):Void
+  /**
+   * The 0.7.5 checkerboard: one stripe of alternating cells for every step.
+   */
+  function buildCheckerboard(from:Float, to:Float):Void
+  {
+    var step:Int = Math.floor(from + EPSILON);
+    while (step < to - EPSILON)
+    {
+      addBand(Math.max(step, from), Math.min(step + 1, to), ((step % 2) + 2) % 2);
+      step++;
+    }
+  }
+
+  function loadStripe(band:FlxSprite, parity:Int):Void
+  {
+    var dark:Bool = chartEditorState.currentTheme == funkin.ui.debug.charting.ChartEditorState.ChartEditorTheme.Dark;
+    var key:String = 'chartEditorStripe-$parity-$dark';
+    var graphic = flixel.FlxG.bitmap.get(key);
+    if (graphic == null)
+    {
+      // Only draw it once, this runs for every step on screen.
+      var columns:Int = ChartEditorThemeHandler.TOTAL_COLUMN_COUNT;
+      var stripe = new openfl.display.BitmapData(columns, 1, true, 0);
+      for (column in 0...columns)
+      {
+        if (column % 2 == parity) stripe.setPixel32(column, 0, dark ? 0xFF181919 : 0xFFE7E6E6);
+      }
+      graphic = flixel.graphics.FlxGraphic.fromBitmapData(stripe, false, key);
+    }
+    band.loadGraphic(graphic);
+    band.antialiasing = false;
+  }
+
+  function addBand(fromStep:Float, toStep:Float, ?parity:Int):Void
   {
     var band:FlxSprite;
     if (usedBands < bands.members.length && bands.members[usedBands] != null)
@@ -483,8 +535,20 @@ class ChartEditorGridLines
     var yB:Float = snapToWindow(bands.y + ChartEditorTimeScale.stepToPixels(toStep) * ChartEditorTimeScale.VIEW_DIRECTION);
     band.setGraphicSize(ChartEditorState.GRID_SIZE * ChartEditorThemeHandler.TOTAL_COLUMN_COUNT, Math.max(windowThickness(1), Math.abs(yB - yA)));
     band.updateHitbox();
-    band.color = lineColor;
-    band.alpha = ChartEditorThemeHandler.getBeatShadingAlpha(chartEditorState.currentTheme);
+    if (parity != null)
+    {
+      // Reused bands may hold the other stripe.
+      loadStripe(band, parity);
+      band.setGraphicSize(ChartEditorState.GRID_SIZE * ChartEditorThemeHandler.TOTAL_COLUMN_COUNT, Math.max(windowThickness(1), Math.abs(yB - yA)));
+      band.updateHitbox();
+      band.color = FlxColor.WHITE;
+      band.alpha = chartEditorState.gridBackingAlpha;
+    }
+    else
+    {
+      band.color = lineColor;
+      band.alpha = ChartEditorThemeHandler.getBeatShadingAlpha(chartEditorState.currentTheme);
+    }
     band.setPosition(bands.x, Math.min(yA, yB));
   }
 
@@ -542,7 +606,7 @@ class ChartEditorGridLines
     return a;
   }
 
-  function addLine(step:Float, thickness:Int, alpha:Float):Void
+  function addLine(step:Float, thickness:Int, alpha:Float, ?color:FlxColor):Void
   {
     var line:FlxSprite;
     if (usedLines < lines.members.length && lines.members[usedLines] != null)
@@ -559,7 +623,7 @@ class ChartEditorGridLines
     var height:Float = windowThickness(thickness);
     line.setGraphicSize(ChartEditorState.GRID_SIZE * ChartEditorThemeHandler.TOTAL_COLUMN_COUNT, height);
     line.updateHitbox();
-    line.color = lineColor;
+    line.color = color ?? lineColor;
     line.alpha = alpha;
     line.setPosition(lines.x, snapToWindow(lines.y + ChartEditorTimeScale.stepToPixels(step) * ChartEditorTimeScale.VIEW_DIRECTION - height / 2));
   }

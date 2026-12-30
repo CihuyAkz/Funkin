@@ -143,6 +143,25 @@ class Preferences
   }
 
   /**
+   * If enabled, the game hits the player's notes automatically. Scores are not saved.
+   * @default `false`
+   */
+  public static var botplay(get, set):Bool;
+
+  static function get_botplay():Bool
+  {
+    return Save?.instance?.options?.botplay ?? false;
+  }
+
+  static function set_botplay(value:Bool):Bool
+  {
+    var save:Save = Save.instance;
+    save.options.botplay = value;
+    Save.system.flush();
+    return value;
+  }
+
+  /**
    * If disabled, the camera bump synchronized to the beat.
    * @default `false`
    */

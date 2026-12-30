@@ -1733,6 +1733,15 @@ class Project extends HXProject
 
     if (!FEATURE_CHART_EDITOR.isEnabled(this)) removeAssetPath('assets/ui/editors/chart-editor', "default");
 
+    // 0.7.5 event icons for the chart editor's classic style.
+    if (FEATURE_CHART_EDITOR.isEnabled(this))
+    {
+      for (file in sys.FileSystem.readDirectory("classic-chart-editor/events"))
+      {
+        addAsset('classic-chart-editor/events/$file', 'assets/ui/editors/chart-editor/events-classic/$file', "default", shouldEmbedDefault, "assets");
+      }
+    }
+
     // if (!FEATURE_CAMERA_EDITOR.isEnabled(this)) removeAssetPath('assets/ui/editors/camera-editor', "default");
 
     // Font assets

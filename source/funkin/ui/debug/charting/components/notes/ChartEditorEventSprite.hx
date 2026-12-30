@@ -76,7 +76,7 @@ class ChartEditorEventSprite extends FlxSprite
    * Build a set of animations to allow displaying different types of chart events.
    * @param force `true` to force rebuilding the frames.
    */
-  static function buildFrames(force:Bool = false):FlxFramesCollection
+  public static function buildFrames(force:Bool = false):FlxFramesCollection
   {
     if (eventFrames != null && !force) return eventFrames;
 
@@ -84,7 +84,7 @@ class ChartEditorEventSprite extends FlxSprite
     if (eventFrames == null) throw 'Failed to initialize empty event frames.';
 
     // Push the default event as a frame.
-    var defaultFrames:FlxAtlasFrames = Paths.getSparrowAtlas('ui/editors/chart-editor/events/$DEFAULT_EVENT');
+    var defaultFrames:FlxAtlasFrames = Paths.getSparrowAtlas(iconPath(DEFAULT_EVENT));
     defaultFrames.parent.persist = true;
     for (frame in defaultFrames.frames)
     {
@@ -94,10 +94,11 @@ class ChartEditorEventSprite extends FlxSprite
     // Push all the other events as frames.
     for (eventName in SongEventRegistry.listEventIds())
     {
-      var exists:Bool = Assets.exists(Paths.image('ui/editors/chart-editor/events/$eventName'));
+      var path:String = iconPath(eventName);
+      var exists:Bool = Assets.exists(Paths.image(path));
       if (!exists) continue; // No graphic for this event.
 
-      var frames:FlxAtlasFrames = Paths.getSparrowAtlas('ui/editors/chart-editor/events/$eventName');
+      var frames:FlxAtlasFrames = Paths.getSparrowAtlas(path);
       if (frames == null) continue; // Could not load graphic for this event.
 
       frames.parent.persist = true;
@@ -108,6 +109,30 @@ class ChartEditorEventSprite extends FlxSprite
     }
 
     return eventFrames;
+  }
+
+  /**
+   * The 0.7.5 icon if that style is on and 0.7.5 had one, otherwise the current icon.
+   */
+  static function iconPath(eventName:String):String
+  {
+    if (funkin.save.Save.instance.chartEditorClassicStyle.value)
+    {
+      var classic:String = 'ui/editors/chart-editor/events-classic/$eventName';
+      if (Assets.exists(Paths.image(classic))) return classic;
+    }
+    return 'ui/editors/chart-editor/events/$eventName';
+  }
+
+  /**
+   * Swap to the frames of the current style.
+   */
+  public function reloadFrames():Void
+  {
+    this.frames = buildFrames();
+    buildAnimations();
+    this.animation.play(correctAnimationName(eventData?.eventKind ?? DEFAULT_EVENT), true);
+    refresh();
   }
 
   @:nullSafety(Off)
