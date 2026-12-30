@@ -1,0 +1,70 @@
+name: Build APK Android
+
+on:
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ambil source Preview #5
+        run: |
+          git clone --branch preview/public-playtest https://github.com/FunkinCrew/funkin.git src
+          cd src
+          git checkout 9a5e2188c1001a11a92eb63f2b22a083c5d7acd4
+          git submodule update --init --recursive --depth 1
+
+      - name: Pasang patch
+        working-directory: src
+        run: git apply ../funkin-preview5-mobile.patch
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: 4.3.7
+
+      - name: Pasang Android SDK dan NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "build-tools;35.0.0" "ndk;29.0.13113456" "platforms;android-29" "platforms;android-35"
+
+      - name: Pasang library Haxe
+        working-directory: src
+        run: |
+          haxelib --global --never git haxelib https://github.com/FunkinCrew/haxelib.git funkin-patches --skip-dependencies
+          haxelib --global --never git hmm https://github.com/FunkinCrew/hmm funkin-patches
+          haxelib --never newrepo
+          haxelib --global run hmm install -q
+
+      - name: Siapkan hxcpp
+        working-directory: src
+        run: |
+          cd .haxelib/hxcpp/git/tools/hxcpp
+          haxe compile.hxml
+
+      - name: Setup Lime
+        working-directory: src
+        run: |
+          haxelib run lime config ANDROID_SDK "$ANDROID_HOME"
+          haxelib run lime config ANDROID_NDK_ROOT "$ANDROID_HOME/ndk/29.0.13113456"
+          haxelib run lime config JAVA_HOME "$JAVA_HOME"
+          haxelib run lime config ANDROID_SETUP true
+          haxelib run lime rebuild android
+
+      - name: Build APK
+        working-directory: src
+        run: haxelib run lime build android -debug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: funkin-preview-5
+          path: src/export/debug/android/bin/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
