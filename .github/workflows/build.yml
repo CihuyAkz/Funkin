@@ -29,6 +29,20 @@ jobs:
           fi
           git -C src submodule update --init --recursive --depth 1
 
+      - name: Jadikan aplikasi clone
+        working-directory: src
+        run: |
+          sed -i 's/PACKAGE_NAME:String = "me.funkin.fnf";/PACKAGE_NAME:String = "me.funkin.fnf.clone";/' project.hxp
+          sed -i 's/TITLE_MOBILE:String = "FNF";/TITLE_MOBILE:String = "FNF Clone";/' project.hxp
+          grep -q '"me.funkin.fnf.clone"' project.hxp
+          grep -q '"FNF Clone"' project.hxp
+
+      # Kunci tanda tangan yang sama tiap build, supaya APK baru bisa menimpa yang lama.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: fnf-clone-debug-keystore
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
