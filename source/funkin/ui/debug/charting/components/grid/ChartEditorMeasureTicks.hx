@@ -6,6 +6,7 @@ import flixel.group.FlxSpriteGroup.FlxTypedSpriteGroup;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import funkin.graphics.FunkinSprite;
+import funkin.ui.debug.charting.handlers.editor.ChartEditorThemeHandler;
 
 /**
  * Handles the display of the measure ticks and numbers on the left side.
@@ -33,6 +34,11 @@ class ChartEditorMeasureTicks extends FlxTypedSpriteGroup<FlxSprite>
   var ticksHeight:Float = ChartEditorState.GRID_SIZE * 16;
 
   /**
+   * The 0.7.5 tick marks. Empty in the current style.
+   */
+  var tickMarks:FlxTypedSpriteGroup<FlxSprite> = new FlxTypedSpriteGroup<FlxSprite>();
+
+  /**
    * A map of the
    * @param value
    * @return Float
@@ -56,6 +62,7 @@ class ChartEditorMeasureTicks extends FlxTypedSpriteGroup<FlxSprite>
     this.chartEditorState = chartEditorState;
 
     add(measureTicksSprite);
+    add(tickMarks);
     add(measureNumbers);
 
     buildMeasureTicksSprite();
@@ -98,6 +105,7 @@ class ChartEditorMeasureTicks extends FlxTypedSpriteGroup<FlxSprite>
       default:
         ChartEditorThemeHandler.MEASTURE_TICKS_BACKING_COLOR_LIGHT;
     };
+    if (chartEditorState.classicStyle) backingColor = 0xFF848484;
     measureTicksSprite.makeSolidColor(2, 2, backingColor);
     measureTicksSprite.setGraphicSize(ChartEditorState.GRID_SIZE, Math.max(1, ticksHeight) + FlxG.height * 2);
     measureTicksSprite.updateHitbox();
@@ -129,6 +137,10 @@ class ChartEditorMeasureTicks extends FlxTypedSpriteGroup<FlxSprite>
     measureNumbers.forEachAlive(function(measureNumber:FlxText)
     {
       measureNumber.kill();
+    });
+    tickMarks.forEachAlive(function(tick:FlxSprite)
+    {
+      tick.kill();
     });
 
     // The maximum number of measures to render at once.
@@ -183,8 +195,38 @@ class ChartEditorMeasureTicks extends FlxTypedSpriteGroup<FlxSprite>
         break;
       }
 
+      if (chartEditorState.classicStyle) placeTicks(measureTimeInMs, Conductor.instance.getMeasureTimeInMs(targetMeasure + 1));
       placeMeasureNumber(measureTimeInPixels, '${targetMeasure + 1}');
     }
+  }
+
+  /**
+   * 0.7.5 ticks: long on the measure, medium on beats, short on steps.
+   */
+  function placeTicks(startMs:Float, endMs:Float):Void
+  {
+    var first:Int = Math.round(Conductor.instance.getTimeInSteps(startMs));
+    var last:Int = Math.round(Conductor.instance.getTimeInSteps(endMs));
+    for (step in first...last)
+    {
+      var pixels:Float = ChartEditorTimeScale.stepToPixels(step);
+      if (pixels > chartEditorState.songLengthInPixels) break;
+
+      var isMeasure:Bool = step == first;
+      var isBeat:Bool = (step - first) % Constants.STEPS_PER_BEAT == 0;
+      var thickness:Int = isMeasure ? ChartEditorThemeHandler.MEASURE_TICKS_MEASURE_WIDTH : (isBeat ? ChartEditorThemeHandler.MEASURE_TICKS_BEAT_WIDTH : ChartEditorThemeHandler.MEASURE_TICKS_STEP_WIDTH);
+      var length:Float = ChartEditorState.GRID_SIZE * (isMeasure ? 1.0 : (isBeat ? 2 / 3 : 1 / 3));
+
+      var tick:FlxSprite = tickMarks.recycle(makeTick);
+      tick.setGraphicSize(length, thickness);
+      tick.updateHitbox();
+      tick.setPosition(this.x, this.y + pixels * ChartEditorTimeScale.VIEW_DIRECTION - thickness / 2);
+    }
+  }
+
+  function makeTick():FlxSprite
+  {
+    return new FunkinSprite().makeSolidColor(2, 2, 0xFF111111);
   }
 
   function placeMeasureNumber(height:Float, text:String, isCountdown:Bool = false):Void
