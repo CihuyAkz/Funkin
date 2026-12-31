@@ -169,7 +169,10 @@ class ChartEditorGridLines
     backing.updateHitbox();
     backing.setPosition(grid.x, viewTopScreen);
 
-    var dividerWidth:Int = ChartEditorThemeHandler.GRID_SIDE_DIVIDER_WIDTH;
+    var classic:Bool = chartEditorState.classicStyle;
+    // 0.7.5 had an opaque grid and thick strumline dividers.
+    backing.alpha = classic ? 1.0 : chartEditorState.gridBackingAlpha;
+    var dividerWidth:Int = classic ? ChartEditorState.GRID_SELECTION_BORDER_WIDTH : ChartEditorThemeHandler.GRID_SIDE_DIVIDER_WIDTH;
     for (i in 0...dividers.members.length)
     {
       var divider:FlxSprite = dividers.members[i];
@@ -422,6 +425,10 @@ class ChartEditorGridLines
   {
     var beatSteps:Float = Constants.STEPS_PER_BEAT;
     var measureSteps:Float = numerator * Constants.STEPS_PER_BEAT;
+    var classic:Bool = chartEditorState.classicStyle;
+
+    // Added first, so beat and measure lines draw over them.
+    if (classic) buildStepLines(from, to);
 
     // Measures are counted the same way as the measure numbers, so the two always line up.
     var measure:Int = Math.ceil(measureStart + (from - start) / measureSteps - EPSILON);
@@ -432,7 +439,8 @@ class ChartEditorGridLines
     {
       if (stride == 1 || ((measure % stride) + stride) % stride == 0)
       {
-        addLine(measureStep, ChartEditorThemeHandler.GRID_MEASURE_LINE_WIDTH, ChartEditorThemeHandler.GRID_MEASURE_LINE_ALPHA,
+        addLine(measureStep, classic ? ChartEditorState.GRID_SELECTION_BORDER_WIDTH : ChartEditorThemeHandler.GRID_MEASURE_LINE_WIDTH,
+          ChartEditorThemeHandler.GRID_MEASURE_LINE_ALPHA,
           chartEditorState.classicStyle ? ChartEditorThemeHandler.getMeasureLineColorClassic(chartEditorState.currentTheme) : null);
       }
       measure++;
@@ -448,7 +456,7 @@ class ChartEditorGridLines
     }
     else if (chartEditorState.showBeatShading && beatsFit) buildBeatShading(from, to);
 
-    var showBeats:Bool = chartEditorState.showBeatLines && beatsFit;
+    var showBeats:Bool = (classic || chartEditorState.showBeatLines) && beatsFit;
 
     if (showBeats)
     {
@@ -460,14 +468,16 @@ class ChartEditorGridLines
         var measurePosition:Float = measureStart + (beatStep - start) / measureSteps;
         if (Math.abs(measurePosition - Math.round(measurePosition)) >= EPSILON)
         {
-          addLine(beatStep, ChartEditorThemeHandler.GRID_BEAT_LINE_WIDTH, ChartEditorThemeHandler.getBeatLineAlpha(chartEditorState.currentTheme),
+          addLine(beatStep, classic ? ChartEditorState.GRID_SELECTION_BORDER_WIDTH : ChartEditorThemeHandler.GRID_BEAT_LINE_WIDTH,
+            classic ? 1.0 : ChartEditorThemeHandler.getBeatLineAlpha(chartEditorState.currentTheme),
             chartEditorState.classicStyle ? ChartEditorThemeHandler.getBeatLineColorClassic(chartEditorState.currentTheme) : null);
         }
         beat++;
       }
     }
 
-    buildSnapLines(from, to, start, measureStart, measureSteps, showBeats);
+    // 0.7.5 had no snap lines.
+    if (!classic) buildSnapLines(from, to, start, measureStart, measureSteps, showBeats);
   }
 
   /**
@@ -497,6 +507,21 @@ class ChartEditorGridLines
     }
   }
 
+  /**
+   * The 0.7.5 border between cells, for every step that isn't on a beat.
+   */
+  function buildStepLines(from:Float, to:Float):Void
+  {
+    if (ChartEditorTimeScale.stepToPixels(from + 1) - ChartEditorTimeScale.stepToPixels(from) < ChartEditorState.GRID_SELECTION_BORDER_WIDTH * 2) return;
+
+    var step:Int = Math.ceil(from - EPSILON);
+    while (step < to - EPSILON)
+    {
+      if (step % Constants.STEPS_PER_BEAT != 0) addLine(step, ChartEditorState.GRID_SELECTION_BORDER_WIDTH, 1.0);
+      step++;
+    }
+  }
+
   function loadStripe(band:FlxSprite, parity:Int):Void
   {
     var dark:Bool = chartEditorState.currentTheme == funkin.ui.debug.charting.ChartEditorState.ChartEditorTheme.Dark;
@@ -506,10 +531,19 @@ class ChartEditorGridLines
     {
       // Only draw it once, this runs for every step on screen.
       var columns:Int = ChartEditorThemeHandler.TOTAL_COLUMN_COUNT;
-      var stripe = new openfl.display.BitmapData(columns, 1, true, 0);
+      var cell:Int = ChartEditorState.GRID_SIZE;
+      var border:Int = ChartEditorState.GRID_SELECTION_BORDER_WIDTH;
+      var stripe = new openfl.display.BitmapData(columns * cell, 1, true, 0);
+      var cellColor:FlxColor = dark ? ChartEditorThemeHandler.GRID_COLOR_1_DARK : ChartEditorThemeHandler.GRID_COLOR_1_LIGHT;
       for (column in 0...columns)
       {
-        if (column % 2 == parity) stripe.setPixel32(column, 0, dark ? 0xFF181919 : 0xFFE7E6E6);
+        if (column % 2 == parity) stripe.fillRect(new openfl.geom.Rectangle(column * cell, 0, cell, 1), cellColor);
+      }
+      // Vertical cell borders, centered on each column edge.
+      var borderColor:FlxColor = ChartEditorThemeHandler.getStepColorClassic(chartEditorState.currentTheme);
+      for (column in 0...columns + 1)
+      {
+        stripe.fillRect(new openfl.geom.Rectangle(column * cell - border / 2, 0, border, 1), borderColor);
       }
       graphic = flixel.graphics.FlxGraphic.fromBitmapData(stripe, false, key);
     }
@@ -542,7 +576,7 @@ class ChartEditorGridLines
       band.setGraphicSize(ChartEditorState.GRID_SIZE * ChartEditorThemeHandler.TOTAL_COLUMN_COUNT, Math.max(windowThickness(1), Math.abs(yB - yA)));
       band.updateHitbox();
       band.color = FlxColor.WHITE;
-      band.alpha = chartEditorState.gridBackingAlpha;
+      band.alpha = 1.0;
     }
     else
     {
