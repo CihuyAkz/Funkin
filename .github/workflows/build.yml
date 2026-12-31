@@ -143,7 +143,10 @@ jobs:
               -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
           TOOLS="$ANDROID_HOME/build-tools/35.0.0"
-          APK=$(ls export/release/android/bin/app/build/outputs/apk/release/*.apk | head -n 1)
+          # Tanpa keystore, Lime menaruh APK di apk/debug walaupun C++ sudah release.
+          APK=$(find export/release/android/bin/app/build/outputs/apk -name '*.apk' | head -n 1)
+          echo "APK: $APK"
+          test -n "$APK"
           "$TOOLS/zipalign" -f -p 4 "$APK" funkin-release.apk
           "$TOOLS/apksigner" sign --ks "$KS" --ks-key-alias androiddebugkey \
             --ks-pass pass:android --key-pass pass:android funkin-release.apk
