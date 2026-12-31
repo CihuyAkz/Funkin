@@ -125,14 +125,34 @@ jobs:
           path: src/.haxelib/lime/git/ndll
           key: lime-ndll-ndk29-${{ hashFiles('src/hmm.json') }}
 
+      # Build release seperti versi Play Store (debug jauh lebih lambat).
+      # ASTC otomatis aktif di release mobile.
       - name: Build APK
         working-directory: src
-        run: haxelib run lime build android -debug -DFEATURE_COMPRESSED_TEXTURES
+        run: haxelib run lime build android -release -DNO_FEATURE_MOBILE_IAR -DNO_FEATURE_MOBILE_AGESIGNALS
+
+      # APK release belum ditandatangani, jadi pakai kunci yang sama dengan build lama.
+      - name: Tanda tangani APK
+        working-directory: src
+        run: |
+          KS="$HOME/.android/debug.keystore"
+          if [ ! -f "$KS" ]; then
+            echo "::warning::Keystore lama tidak ada di cache. APK lama harus di-uninstall dulu (save ikut hilang)."
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -keystore "$KS" -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          APK=$(ls export/release/android/bin/app/build/outputs/apk/release/*.apk | head -n 1)
+          "$TOOLS/zipalign" -f -p 4 "$APK" funkin-release.apk
+          "$TOOLS/apksigner" sign --ks "$KS" --ks-key-alias androiddebugkey \
+            --ks-pass pass:android --key-pass pass:android funkin-release.apk
+          "$TOOLS/apksigner" verify funkin-release.apk
 
       - name: Cek tekstur ASTC masuk APK
         working-directory: src
         run: |
-          jumlah=$(unzip -Z1 export/debug/android/bin/app/build/outputs/apk/debug/*.apk | grep -c '\.astc$' || true)
+          jumlah=$(unzip -Z1 funkin-release.apk | grep -c '\.astc$' || true)
           echo "File ASTC di APK: $jumlah"
           test "$jumlah" -gt 0
 
@@ -146,5 +166,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: funkin-preview-5
-          path: src/export/debug/android/bin/app/build/outputs/apk/debug/*.apk
+          path: src/funkin-release.apk
           if-no-files-found: error
